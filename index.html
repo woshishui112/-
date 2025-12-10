@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基础观察力特训 - 印象卡片</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+
+        /* 游戏主容器 */
+        .game-card {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* 顶部状态 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            font-weight: bold;
+        }
+
+        /* 卡片展示区 */
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .item-card {
+            width: 80px;
+            height: 100px;
+            background: #ecf0f1;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            position: relative;
+            border-bottom: 5px solid rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        /* 颜色标签 */
+        .color-tag {
+            font-size: 0.8rem;
+            margin-top: 5px;
+            color: rgba(0,0,0,0.6);
+            font-weight: bold;
+        }
+
+        /* 按钮 */
+        .btn-action {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 5px 0 #2980b9;
+            transition: transform 0.1s;
+        }
+        .btn-action:active { transform: translateY(5px); box-shadow: none; }
+
+        .btn-opt {
+            background: white;
+            border: 2px solid #bdc3c7;
+            padding: 12px;
+            border-radius: 10px;
+            width: 100%;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            color: #2c3e50;
+        }
+        .btn-opt:hover { background: #f7f9f9; border-color: #3498db; }
+
+        /* 各种颜色的背景类 */
+        .bg-red { background-color: #ff7675; }
+        .bg-blue { background-color: #74b9ff; }
+        .bg-green { background-color: #55efc4; }
+        .bg-yellow { background-color: #ffeaa7; }
+        .bg-purple { background-color: #a29bfe; }
+
+        /* 隐藏/显示控制 */
+        .hidden { display: none !important; }
+        
+        .result-icon { font-size: 4rem; margin-bottom: 10px; display: block; }
+        .correct { color: #27ae60; }
+        .wrong { color: #e74c3c; }
+
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <!-- 头部：关卡和分数 -->
+    <div class="header">
+        <span id="level-indicator">第 1 关 (共 5 关)</span>
+        <span id="score-indicator">得分: 0</span>
+    </div>
+
+    <!-- 1. 观察阶段 -->
+    <div id="phase-observe">
+        <h2 style="color:#2c3e50;">请记住这些卡片</h2>
+        <p style="color:#95a5a6; font-size:0.9rem;">主要记：<span style="color:#e74c3c">是什么东西</span> 和 <span style="color:#3498db">它的底色</span></p>
+        
+        <div class="cards-container" id="cards-area">
+            <!-- 卡片会由 JS 生成 -->
+        </div>
+
+        <button class="btn-action" onclick="finishObserve()">我记住了!</button>
+    </div>
+
+    <!-- 2. 答题阶段 -->
+    <div id="phase-quiz" class="hidden">
+        <div style="font-size:3rem; margin-bottom:10px;">❓</div>
+        <h2 id="question-text">问题加载中...</h2>
+        <div id="options-area" style="margin-top:20px; text-align:left;">
+            <!-- 选项 -->
+        </div>
+    </div>
+
+    <!-- 3. 反馈/结束阶段 -->
+    <div id="phase-feedback" class="hidden">
+        <span id="fb-icon" class="result-icon"></span>
+        <h2 id="fb-title"></h2>
+        <p id="fb-msg" style="color:#7f8c8d;"></p>
+        <button class="btn-action" id="next-btn" onclick="nextLevel()">下一关</button>
+    </div>
+
+</div>
+
+<script>
+    // === 简单的素材库 ===
+    const EMOJIS = ["🍎", "🍌", "🐱", "🚗", "⌚", "🎈", "🏀", "🏠", "🍦", "🌵"];
+    const COLORS = [
+        { name: "红色", class: "bg-red", code: "red" },
+        { name: "蓝色", class: "bg-blue", code: "blue" },
+        { name: "绿色", class: "bg-green", code: "green" },
+        { name: "黄色", class: "bg-yellow", code: "yellow" },
+        { name: "紫色", class: "bg-purple", code: "purple" }
+    ];
+
+    let currentLevel = 1;
+    let score = 0;
+    let currentCards = []; // 存当前显示的卡片数据
+    let targetCard = null; // 存被提问的那个卡片
+
+    // 游戏初始化
+    function initGame() {
+        currentLevel = 1;
+        score = 0;
+        updateStats();
+        startLevel();
+    }
+
+    // 更新顶部信息
+    function updateStats() {
+        document.getElementById('level-indicator').innerText = `第 ${currentLevel} 关 (共 5 关)`;
+        document.getElementById('score-indicator').innerText = `得分: ${score}`;
+    }
+
+    // 开始某一关
+    function startLevel() {
+        // 界面重置
+        switchPhase('phase-observe');
+        const container = document.getElementById('cards-area');
+        container.innerHTML = "";
+
+        // 根据关卡决定卡片数量 (难度曲线：3 -> 3 -> 4 -> 4 -> 5)
+        let cardCount = 3;
+        if (currentLevel >= 3) cardCount = 4;
+        if (currentLevel === 5) cardCount = 5;
+
+        // 生成卡片数据
+        currentCards = [];
+        let usedEmojis = [];
+        
+        for (let i = 0; i < cardCount; i++) {
+            // 随机选 Emoji (不重复)
+            let emoIndex;
+            do { emoIndex = Math.floor(Math.random() * EMOJIS.length); } 
+            while (usedEmojis.includes(emoIndex));
+            usedEmojis.push(emoIndex);
+
+            // 随机选颜色
+            let colIndex = Math.floor(Math.random() * COLORS.length);
+
+            let cardData = {
+                emoji: EMOJIS[emoIndex],
+                color: COLORS[colIndex],
+                id: i
+            };
+            currentCards.push(cardData);
+
+            // 渲染 HTML
+            const div = document.createElement('div');
+            div.className = `item-card ${cardData.color.class}`;
+            div.innerHTML = `
+                ${cardData.emoji}
+                <div class="color-tag">${cardData.color.name}</div>
+            `;
+            container.appendChild(div);
+        }
+    }
+
+    // 玩家点击“我记住了”
+    function finishObserve() {
+        switchPhase('phase-quiz');
+        generateQuestion();
+    }
+
+    // 生成问题
+    function generateQuestion() {
+        // 随机选一张卡片作为提问对象
+        targetCard = currentCards[Math.floor(Math.random() * currentCards.length)];
+        
+        // 随机决定问什么：0=问颜色, 1=问物品
+        // 为了降低难度，主要问颜色，偶尔问物品
+        const qType = Math.random() > 0.5 ? 'color' : 'item';
+        
+        const qTextEl = document.getElementById('question-text');
+        const optArea = document.getElementById('options-area');
+        optArea.innerHTML = "";
+
+        let correctAns = "";
+        let options = [];
+
+        if (qType === 'color') {
+            qTextEl.innerText = `那个 ${targetCard.emoji} 是什么颜色的？`;
+            correctAns = targetCard.color.name;
+            
+            // 生成选项：正确答案 + 3个错误答案
+            let pool = COLORS.map(c => c.name).filter(n => n !== correctAns);
+            options = shuffle(pool).slice(0, 3);
+            options.push(correctAns);
+            
+        } else {
+            qTextEl.innerText = `哪个是 ${targetCard.color.name} 的？`;
+            correctAns = targetCard.emoji;
+            
+            // 生成选项：正确答案 + 3个错误答案（从本次未出现的Emoji里找，或者从其他卡片找）
+            // 简单模式：从没出现的Emoji里找干扰项
+            let pool = EMOJIS.filter(e => e !== correctAns && !currentCards.find(c => c.emoji === e));
+            // 如果池子不够大，就随便混点
+            if(pool.length < 3) pool = EMOJIS.filter(e => e !== correctAns);
+            
+            options = shuffle(pool).slice(0, 3);
+            options.push(correctAns);
+        }
+
+        // 打乱选项并显示
+        options = shuffle(options);
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, correctAns);
+            optArea.appendChild(btn);
+        });
+    }
+
+    // 检查答案
+    function checkAnswer(userAns, correctAns) {
+        switchPhase('phase-feedback');
+        const isCorrect = (userAns === correctAns);
+        const icon = document.getElementById('fb-icon');
+        const title = document.getElementById('fb-title');
+        const msg = document.getElementById('fb-msg');
+        const btn = document.getElementById('next-btn');
+
+        if (isCorrect) {
+            score++;
+            icon.innerText = "🎉";
+            icon.className = "result-icon correct";
+            title.innerText = "答对了！";
+            msg.innerText = "观察很仔细，继续保持！";
+        } else {
+            icon.innerText = "😅";
+            icon.className = "result-icon wrong";
+            title.innerText = "答错了";
+            msg.innerText = `正确答案应该是：${correctAns}`;
+        }
+        
+        updateStats();
+
+        if (currentLevel >= 5) {
+            btn.innerText = "查看总成绩";
+            btn.onclick = finishGame;
+        } else {
+            btn.innerText = "下一关";
+            btn.onclick = nextLevel;
+        }
+    }
+
+    function nextLevel() {
+        currentLevel++;
+        updateStats();
+        startLevel();
+    }
+
+    function finishGame() {
+        switchPhase('phase-feedback');
+        document.getElementById('fb-title').innerText = "特训完成！";
+        document.getElementById('fb-msg').innerText = `你的总分是：${score} / 5`;
+        
+        let icon = "👍";
+        if(score === 5) icon = "👑";
+        if(score <= 2) icon = "🌱";
+        document.getElementById('fb-icon').innerText = icon;
+
+        const btn = document.getElementById('next-btn');
+        btn.innerText = "重新开始";
+        btn.onclick = initGame;
+    }
+
+    // 工具：切换界面
+    function switchPhase(phaseId) {
+        ['phase-observe', 'phase-quiz', 'phase-feedback'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        document.getElementById(phaseId).classList.remove('hidden');
+    }
+
+    // 工具：数组乱序
+    function shuffle(arr) {
+        return arr.sort(() => Math.random() - 0.5);
+    }
+
+    // 启动
+    initGame();
+
+</script>
+</body>
+</html>
