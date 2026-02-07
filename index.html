@@ -3,364 +3,620 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>基础观察力特训 - 印象卡片</title>
+    <title>中国象棋 - 简单/中等/难</title>
     <style>
+        :root {
+            --board-bg: #f2e6d0;
+            --grid-color: #8c6a3a;
+            --accent: #c0392b;
+            --blue: #2c3e50;
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            background-color: #f0f8ff;
-            color: #333;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
             margin: 0;
-            user-select: none;
-        }
-
-        /* 游戏主容器 */
-        .game-card {
-            background: white;
-            width: 90%;
-            max-width: 500px;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            padding: 30px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-            min-height: 400px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        /* 顶部状态 */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            font-size: 1.1rem;
-            color: #7f8c8d;
-            font-weight: bold;
-        }
-
-        /* 卡片展示区 */
-        .cards-container {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin: 20px 0;
-            flex-wrap: wrap;
-        }
-
-        .item-card {
-            width: 80px;
-            height: 100px;
-            background: #ecf0f1;
-            border-radius: 12px;
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f7f4ee;
+            color: #2d3436;
             display: flex;
             flex-direction: column;
             align-items: center;
+            min-height: 100vh;
+        }
+        header {
+            padding: 20px 16px 8px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0 0 8px;
+            font-size: 1.6rem;
+        }
+        header p {
+            margin: 0;
+            color: #666;
+            font-size: 0.95rem;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
             justify-content: center;
-            font-size: 3rem;
-            position: relative;
-            border-bottom: 5px solid rgba(0,0,0,0.1);
-            transition: transform 0.2s;
+            padding: 12px 16px;
         }
-        
-        /* 颜色标签 */
-        .color-tag {
-            font-size: 0.8rem;
-            margin-top: 5px;
-            color: rgba(0,0,0,0.6);
-            font-weight: bold;
+        select, button {
+            font-family: inherit;
+            font-size: 1rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
         }
-
-        /* 按钮 */
-        .btn-action {
-            background: #3498db;
-            color: white;
+        button.primary {
+            background: var(--accent);
+            color: #fff;
             border: none;
-            padding: 15px 40px;
+        }
+        .status {
+            margin-top: 6px;
+            font-size: 0.95rem;
+            color: #555;
+            text-align: center;
+        }
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 16px 24px;
+        }
+        .board {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(9, 48px);
+            grid-template-rows: repeat(10, 48px);
+            gap: 0;
+            background: var(--board-bg);
+            border: 3px solid var(--grid-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .cell {
+            width: 48px;
+            height: 48px;
+            border-right: 1px solid var(--grid-color);
+            border-bottom: 1px solid var(--grid-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .cell:nth-child(9n) { border-right: none; }
+        .row-10 .cell { border-bottom: none; }
+        .river {
+            grid-column: 1 / -1;
+            grid-row: 5 / 7;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(4 * 48px);
+            height: calc(2 * 48px);
+            background: rgba(255,255,255,0.4);
+            border-top: 2px dashed rgba(140,106,58,0.6);
+            border-bottom: 2px dashed rgba(140,106,58,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .river span {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            letter-spacing: 4px;
+        }
+        .piece {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-size: 1.2rem;
-            border-radius: 50px;
-            cursor: pointer;
-            margin-top: 20px;
-            box-shadow: 0 5px 0 #2980b9;
-            transition: transform 0.1s;
+            font-weight: bold;
+            border: 2px solid #333;
+            box-shadow: inset 0 0 0 2px #fff, 0 2px 4px rgba(0,0,0,0.2);
         }
-        .btn-action:active { transform: translateY(5px); box-shadow: none; }
-
-        .btn-opt {
-            background: white;
-            border: 2px solid #bdc3c7;
-            padding: 12px;
-            border-radius: 10px;
-            width: 100%;
-            margin-bottom: 10px;
-            font-size: 1.1rem;
-            cursor: pointer;
-            color: #2c3e50;
+        .piece.red { color: #c0392b; border-color: #c0392b; }
+        .piece.black { color: #2c3e50; border-color: #2c3e50; }
+        .selected {
+            outline: 3px solid #f1c40f;
         }
-        .btn-opt:hover { background: #f7f9f9; border-color: #3498db; }
-
-        /* 各种颜色的背景类 */
-        .bg-red { background-color: #ff7675; }
-        .bg-blue { background-color: #74b9ff; }
-        .bg-green { background-color: #55efc4; }
-        .bg-yellow { background-color: #ffeaa7; }
-        .bg-purple { background-color: #a29bfe; }
-
-        /* 隐藏/显示控制 */
-        .hidden { display: none !important; }
-        
-        .result-icon { font-size: 4rem; margin-bottom: 10px; display: block; }
-        .correct { color: #27ae60; }
-        .wrong { color: #e74c3c; }
-
+        .hint::after {
+            content: '';
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(46, 204, 113, 0.7);
+            position: absolute;
+        }
+        .capture::after {
+            background: rgba(231, 76, 60, 0.7);
+        }
+        .legend {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #666;
+            text-align: center;
+            max-width: 520px;
+        }
+        .turn-indicator {
+            font-weight: bold;
+            color: var(--blue);
+        }
     </style>
 </head>
 <body>
-
-<div class="game-card">
-    <!-- 头部：关卡和分数 -->
-    <div class="header">
-        <span id="level-indicator">第 1 关 (共 5 关)</span>
-        <span id="score-indicator">得分: 0</span>
-    </div>
-
-    <!-- 1. 观察阶段 -->
-    <div id="phase-observe">
-        <h2 style="color:#2c3e50;">请记住这些卡片</h2>
-        <p style="color:#95a5a6; font-size:0.9rem;">主要记：<span style="color:#e74c3c">是什么东西</span> 和 <span style="color:#3498db">它的底色</span></p>
-        
-        <div class="cards-container" id="cards-area">
-            <!-- 卡片会由 JS 生成 -->
-        </div>
-
-        <button class="btn-action" onclick="finishObserve()">我记住了!</button>
-    </div>
-
-    <!-- 2. 答题阶段 -->
-    <div id="phase-quiz" class="hidden">
-        <div style="font-size:3rem; margin-bottom:10px;">❓</div>
-        <h2 id="question-text">问题加载中...</h2>
-        <div id="options-area" style="margin-top:20px; text-align:left;">
-            <!-- 选项 -->
-        </div>
-    </div>
-
-    <!-- 3. 反馈/结束阶段 -->
-    <div id="phase-feedback" class="hidden">
-        <span id="fb-icon" class="result-icon"></span>
-        <h2 id="fb-title"></h2>
-        <p id="fb-msg" style="color:#7f8c8d;"></p>
-        <button class="btn-action" id="next-btn" onclick="nextLevel()">下一关</button>
-    </div>
-
+<header>
+    <h1>中国象棋</h1>
+    <p>选择难度，与电脑对弈（遵守中国象棋规则）。</p>
+</header>
+<div class="controls">
+    <label>
+        难度：
+        <select id="difficulty">
+            <option value="1">简单</option>
+            <option value="2" selected>中等</option>
+            <option value="3">难</option>
+        </select>
+    </label>
+    <button class="primary" id="restart">重新开始</button>
+</div>
+<div class="status" id="status">轮到 <span class="turn-indicator">红方</span> 走棋</div>
+<div class="game-area">
+    <div class="board" id="board"></div>
+    <div class="river"><span>楚河　　汉界</span></div>
+    <div class="legend">红方在下方，黑方在上方。点击棋子查看可走位置，再点击目标格落子。</div>
 </div>
 
 <script>
-    // === 简单的素材库 ===
-    const EMOJIS = ["🍎", "🍌", "🐱", "🚗", "⌚", "🎈", "🏀", "🏠", "🍦", "🌵"];
-    const COLORS = [
-        { name: "红色", class: "bg-red", code: "red" },
-        { name: "蓝色", class: "bg-blue", code: "blue" },
-        { name: "绿色", class: "bg-green", code: "green" },
-        { name: "黄色", class: "bg-yellow", code: "yellow" },
-        { name: "紫色", class: "bg-purple", code: "purple" }
-    ];
+    const BOARD_ROWS = 10;
+    const BOARD_COLS = 9;
 
-    let currentLevel = 1;
-    let score = 0;
-    let currentCards = []; // 存当前显示的卡片数据
-    let targetCard = null; // 存被提问的那个卡片
+    const PIECES = {
+        k: { name: '将', red: '帅', value: 10000 },
+        a: { name: '士', red: '仕', value: 110 },
+        b: { name: '象', red: '相', value: 110 },
+        n: { name: '马', red: '马', value: 300 },
+        r: { name: '车', red: '车', value: 600 },
+        c: { name: '炮', red: '炮', value: 350 },
+        p: { name: '卒', red: '兵', value: 70 }
+    };
 
-    // 游戏初始化
-    function initGame() {
-        currentLevel = 1;
-        score = 0;
-        updateStats();
-        startLevel();
+    const palace = (color) => {
+        const rows = color === 'red' ? [7, 9] : [0, 2];
+        return { rMin: rows[0], rMax: rows[1], cMin: 3, cMax: 5 };
+    };
+
+    let board = [];
+    let currentPlayer = 'red';
+    let selected = null;
+    let legalMoves = [];
+    let gameOver = false;
+
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+
+    function initBoard() {
+        board = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(null));
+        const setup = [
+            ['r','n','b','a','k','a','b','n','r'],
+            [null,null,null,null,null,null,null,null,null],
+            [null,'c',null,null,null,null,null,'c',null],
+            ['p',null,'p',null,'p',null,'p',null,'p'],
+            [null,null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null,null],
+            ['p',null,'p',null,'p',null,'p',null,'p'],
+            [null,'c',null,null,null,null,null,'c',null],
+            [null,null,null,null,null,null,null,null,null],
+            ['r','n','b','a','k','a','b','n','r']
+        ];
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                const piece = setup[r][c];
+                if (piece) {
+                    const color = r <= 4 ? 'black' : 'red';
+                    board[r][c] = { type: piece, color };
+                }
+            }
+        }
+        currentPlayer = 'red';
+        selected = null;
+        legalMoves = [];
+        gameOver = false;
+        renderBoard();
+        updateStatus();
     }
 
-    // 更新顶部信息
-    function updateStats() {
-        document.getElementById('level-indicator').innerText = `第 ${currentLevel} 关 (共 5 关)`;
-        document.getElementById('score-indicator').innerText = `得分: ${score}`;
-    }
-
-    // 开始某一关
-    function startLevel() {
-        // 界面重置
-        switchPhase('phase-observe');
-        const container = document.getElementById('cards-area');
-        container.innerHTML = "";
-
-        // 根据关卡决定卡片数量 (难度曲线：3 -> 3 -> 4 -> 4 -> 5)
-        let cardCount = 3;
-        if (currentLevel >= 3) cardCount = 4;
-        if (currentLevel === 5) cardCount = 5;
-
-        // 生成卡片数据
-        currentCards = [];
-        let usedEmojis = [];
-        
-        for (let i = 0; i < cardCount; i++) {
-            // 随机选 Emoji (不重复)
-            let emoIndex;
-            do { emoIndex = Math.floor(Math.random() * EMOJIS.length); } 
-            while (usedEmojis.includes(emoIndex));
-            usedEmojis.push(emoIndex);
-
-            // 随机选颜色
-            let colIndex = Math.floor(Math.random() * COLORS.length);
-
-            let cardData = {
-                emoji: EMOJIS[emoIndex],
-                color: COLORS[colIndex],
-                id: i
-            };
-            currentCards.push(cardData);
-
-            // 渲染 HTML
-            const div = document.createElement('div');
-            div.className = `item-card ${cardData.color.class}`;
-            div.innerHTML = `
-                ${cardData.emoji}
-                <div class="color-tag">${cardData.color.name}</div>
-            `;
-            container.appendChild(div);
+    function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.r = r;
+                cell.dataset.c = c;
+                if (selected && selected.r === r && selected.c === c) {
+                    cell.classList.add('selected');
+                }
+                const move = legalMoves.find(m => m.r === r && m.c === c);
+                if (move) {
+                    cell.classList.add('hint');
+                    if (move.capture) cell.classList.add('capture');
+                }
+                const piece = board[r][c];
+                if (piece) {
+                    const p = document.createElement('div');
+                    p.className = `piece ${piece.color}`;
+                    p.textContent = piece.color === 'red' ? PIECES[piece.type].red : PIECES[piece.type].name;
+                    cell.appendChild(p);
+                }
+                cell.addEventListener('click', onCellClick);
+                boardEl.appendChild(cell);
+            }
         }
     }
 
-    // 玩家点击“我记住了”
-    function finishObserve() {
-        switchPhase('phase-quiz');
-        generateQuestion();
-    }
+    function onCellClick(e) {
+        if (gameOver || currentPlayer !== 'red') return;
+        const r = Number(e.currentTarget.dataset.r);
+        const c = Number(e.currentTarget.dataset.c);
+        const piece = board[r][c];
 
-    // 生成问题
-    function generateQuestion() {
-        // 随机选一张卡片作为提问对象
-        targetCard = currentCards[Math.floor(Math.random() * currentCards.length)];
-        
-        // 随机决定问什么：0=问颜色, 1=问物品
-        // 为了降低难度，主要问颜色，偶尔问物品
-        const qType = Math.random() > 0.5 ? 'color' : 'item';
-        
-        const qTextEl = document.getElementById('question-text');
-        const optArea = document.getElementById('options-area');
-        optArea.innerHTML = "";
+        if (selected) {
+            const move = legalMoves.find(m => m.r === r && m.c === c);
+            if (move) {
+                applyMove(selected, move);
+                selected = null;
+                legalMoves = [];
+                renderBoard();
+                updateStatus();
+                if (!gameOver) setTimeout(aiMove, 250);
+                return;
+            }
+        }
 
-        let correctAns = "";
-        let options = [];
-
-        if (qType === 'color') {
-            qTextEl.innerText = `那个 ${targetCard.emoji} 是什么颜色的？`;
-            correctAns = targetCard.color.name;
-            
-            // 生成选项：正确答案 + 3个错误答案
-            let pool = COLORS.map(c => c.name).filter(n => n !== correctAns);
-            options = shuffle(pool).slice(0, 3);
-            options.push(correctAns);
-            
+        if (piece && piece.color === 'red') {
+            selected = { r, c };
+            legalMoves = getLegalMoves(r, c, 'red');
         } else {
-            qTextEl.innerText = `哪个是 ${targetCard.color.name} 的？`;
-            correctAns = targetCard.emoji;
-            
-            // 生成选项：正确答案 + 3个错误答案（从本次未出现的Emoji里找，或者从其他卡片找）
-            // 简单模式：从没出现的Emoji里找干扰项
-            let pool = EMOJIS.filter(e => e !== correctAns && !currentCards.find(c => c.emoji === e));
-            // 如果池子不够大，就随便混点
-            if(pool.length < 3) pool = EMOJIS.filter(e => e !== correctAns);
-            
-            options = shuffle(pool).slice(0, 3);
-            options.push(correctAns);
+            selected = null;
+            legalMoves = [];
         }
+        renderBoard();
+    }
 
-        // 打乱选项并显示
-        options = shuffle(options);
-        options.forEach(opt => {
-            const btn = document.createElement('button');
-            btn.className = 'btn-opt';
-            btn.innerText = opt;
-            btn.onclick = () => checkAnswer(opt, correctAns);
-            optArea.appendChild(btn);
+    function applyMove(from, to) {
+        const piece = board[from.r][from.c];
+        board[to.r][to.c] = piece;
+        board[from.r][from.c] = null;
+        currentPlayer = currentPlayer === 'red' ? 'black' : 'red';
+        const opponent = currentPlayer;
+        if (isCheckmate(opponent)) {
+            gameOver = true;
+            statusEl.innerHTML = `${opponent === 'red' ? '红' : '黑'}方被将死，${opponent === 'red' ? '黑' : '红'}方胜利！`;
+        } else if (isInCheck(opponent)) {
+            statusEl.innerHTML = `轮到 <span class="turn-indicator">${opponent === 'red' ? '红' : '黑'}方</span> 走棋（被将军）`;
+        }
+    }
+
+    function updateStatus() {
+        if (gameOver) return;
+        const label = currentPlayer === 'red' ? '红' : '黑';
+        statusEl.innerHTML = `轮到 <span class="turn-indicator">${label}方</span> 走棋`;
+    }
+
+    function aiMove() {
+        if (gameOver || currentPlayer !== 'black') return;
+        const depth = Number(document.getElementById('difficulty').value);
+        const best = findBestMove(depth);
+        if (!best) {
+            gameOver = true;
+            statusEl.innerHTML = '黑方无子可走，红方胜利！';
+            return;
+        }
+        applyMove(best.from, best.to);
+        selected = null;
+        legalMoves = [];
+        renderBoard();
+        updateStatus();
+    }
+
+    function findBestMove(depth) {
+        let bestScore = -Infinity;
+        let bestMove = null;
+        const moves = allLegalMoves('black');
+        for (const move of moves) {
+            const snapshot = cloneBoard(board);
+            makeMove(move);
+            const score = minimax(depth - 1, -Infinity, Infinity, false);
+            board = snapshot;
+            if (score > bestScore) {
+                bestScore = score;
+                bestMove = move;
+            }
+        }
+        return bestMove;
+    }
+
+    function minimax(depth, alpha, beta, maximizing) {
+        const player = maximizing ? 'black' : 'red';
+        if (depth === 0) return evaluateBoard();
+        const moves = allLegalMoves(player);
+        if (moves.length === 0) {
+            if (isInCheck(player)) return maximizing ? -9999 : 9999;
+            return 0;
+        }
+        if (maximizing) {
+            let maxEval = -Infinity;
+            for (const move of moves) {
+                const snapshot = cloneBoard(board);
+                makeMove(move);
+                const evalScore = minimax(depth - 1, alpha, beta, false);
+                board = snapshot;
+                maxEval = Math.max(maxEval, evalScore);
+                alpha = Math.max(alpha, evalScore);
+                if (beta <= alpha) break;
+            }
+            return maxEval;
+        }
+        let minEval = Infinity;
+        for (const move of moves) {
+            const snapshot = cloneBoard(board);
+            makeMove(move);
+            const evalScore = minimax(depth - 1, alpha, beta, true);
+            board = snapshot;
+            minEval = Math.min(minEval, evalScore);
+            beta = Math.min(beta, evalScore);
+            if (beta <= alpha) break;
+        }
+        return minEval;
+    }
+
+    function evaluateBoard() {
+        let score = 0;
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                const piece = board[r][c];
+                if (!piece) continue;
+                const val = PIECES[piece.type].value;
+                score += piece.color === 'black' ? val : -val;
+                if (piece.type === 'p') {
+                    const advanced = piece.color === 'black' ? r : 9 - r;
+                    score += (piece.color === 'black' ? 1 : -1) * advanced * 2;
+                }
+            }
+        }
+        return score;
+    }
+
+    function allLegalMoves(color) {
+        const moves = [];
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                if (board[r][c]?.color === color) {
+                    const pieceMoves = getLegalMoves(r, c, color);
+                    for (const m of pieceMoves) {
+                        moves.push({ from: { r, c }, to: m });
+                    }
+                }
+            }
+        }
+        return moves;
+    }
+
+    function makeMove(move) {
+        const piece = board[move.from.r][move.from.c];
+        board[move.to.r][move.to.c] = piece;
+        board[move.from.r][move.from.c] = null;
+    }
+
+    function cloneBoard(source) {
+        return source.map(row => row.map(cell => cell ? { ...cell } : null));
+    }
+
+    function getLegalMoves(r, c, color) {
+        const piece = board[r][c];
+        if (!piece) return [];
+        let moves = getPieceMoves(r, c, piece);
+        moves = moves.filter(move => {
+            const snapshot = cloneBoard(board);
+            board[move.r][move.c] = piece;
+            board[r][c] = null;
+            const inCheck = isInCheck(color);
+            board = snapshot;
+            return !inCheck;
         });
+        return moves;
     }
 
-    // 检查答案
-    function checkAnswer(userAns, correctAns) {
-        switchPhase('phase-feedback');
-        const isCorrect = (userAns === correctAns);
-        const icon = document.getElementById('fb-icon');
-        const title = document.getElementById('fb-title');
-        const msg = document.getElementById('fb-msg');
-        const btn = document.getElementById('next-btn');
-
-        if (isCorrect) {
-            score++;
-            icon.innerText = "🎉";
-            icon.className = "result-icon correct";
-            title.innerText = "答对了！";
-            msg.innerText = "观察很仔细，继续保持！";
-        } else {
-            icon.innerText = "😅";
-            icon.className = "result-icon wrong";
-            title.innerText = "答错了";
-            msg.innerText = `正确答案应该是：${correctAns}`;
+    function getPieceMoves(r, c, piece) {
+        const moves = [];
+        const { type, color } = piece;
+        if (type === 'k') {
+            const { rMin, rMax, cMin, cMax } = palace(color);
+            const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr >= rMin && nr <= rMax && nc >= cMin && nc <= cMax) {
+                    if (!board[nr][nc] || board[nr][nc].color !== color) {
+                        moves.push({ r: nr, c: nc, capture: !!board[nr][nc] });
+                    }
+                }
+            }
         }
-        
-        updateStats();
-
-        if (currentLevel >= 5) {
-            btn.innerText = "查看总成绩";
-            btn.onclick = finishGame;
-        } else {
-            btn.innerText = "下一关";
-            btn.onclick = nextLevel;
+        if (type === 'a') {
+            const { rMin, rMax, cMin, cMax } = palace(color);
+            const dirs = [[1,1],[1,-1],[-1,1],[-1,-1]];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr >= rMin && nr <= rMax && nc >= cMin && nc <= cMax) {
+                    if (!board[nr][nc] || board[nr][nc].color !== color) {
+                        moves.push({ r: nr, c: nc, capture: !!board[nr][nc] });
+                    }
+                }
+            }
         }
+        if (type === 'b') {
+            const dirs = [[2,2],[2,-2],[-2,2],[-2,-2]];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                const eyeR = r + dr / 2;
+                const eyeC = c + dc / 2;
+                const riverLimit = color === 'red' ? nr >= 5 : nr <= 4;
+                if (nr >= 0 && nr < BOARD_ROWS && nc >= 0 && nc < BOARD_COLS && riverLimit) {
+                    if (!board[eyeR][eyeC] && (!board[nr][nc] || board[nr][nc].color !== color)) {
+                        moves.push({ r: nr, c: nc, capture: !!board[nr][nc] });
+                    }
+                }
+            }
+        }
+        if (type === 'n') {
+            const jumps = [
+                { dr: 2, dc: 1, leg: [1,0] },
+                { dr: 2, dc: -1, leg: [1,0] },
+                { dr: -2, dc: 1, leg: [-1,0] },
+                { dr: -2, dc: -1, leg: [-1,0] },
+                { dr: 1, dc: 2, leg: [0,1] },
+                { dr: -1, dc: 2, leg: [0,1] },
+                { dr: 1, dc: -2, leg: [0,-1] },
+                { dr: -1, dc: -2, leg: [0,-1] }
+            ];
+            for (const j of jumps) {
+                const nr = r + j.dr;
+                const nc = c + j.dc;
+                const legR = r + j.leg[0];
+                const legC = c + j.leg[1];
+                if (nr >= 0 && nr < BOARD_ROWS && nc >= 0 && nc < BOARD_COLS) {
+                    if (!board[legR][legC] && (!board[nr][nc] || board[nr][nc].color !== color)) {
+                        moves.push({ r: nr, c: nc, capture: !!board[nr][nc] });
+                    }
+                }
+            }
+        }
+        if (type === 'r' || type === 'c') {
+            const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (const [dr, dc] of dirs) {
+                let nr = r + dr;
+                let nc = c + dc;
+                let jumped = false;
+                while (nr >= 0 && nr < BOARD_ROWS && nc >= 0 && nc < BOARD_COLS) {
+                    if (!board[nr][nc]) {
+                        if (type === 'r' || (type === 'c' && !jumped)) {
+                            moves.push({ r: nr, c: nc, capture: false });
+                        }
+                    } else {
+                        if (type === 'r') {
+                            if (board[nr][nc].color !== color) {
+                                moves.push({ r: nr, c: nc, capture: true });
+                            }
+                            break;
+                        }
+                        if (type === 'c') {
+                            if (!jumped) {
+                                jumped = true;
+                            } else {
+                                if (board[nr][nc].color !== color) {
+                                    moves.push({ r: nr, c: nc, capture: true });
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    nr += dr;
+                    nc += dc;
+                }
+            }
+        }
+        if (type === 'p') {
+            const dir = color === 'red' ? -1 : 1;
+            const forward = { r: r + dir, c };
+            if (forward.r >= 0 && forward.r < BOARD_ROWS) {
+                if (!board[forward.r][forward.c] || board[forward.r][forward.c].color !== color) {
+                    moves.push({ r: forward.r, c: forward.c, capture: !!board[forward.r][forward.c] });
+                }
+            }
+            const crossed = color === 'red' ? r <= 4 : r >= 5;
+            if (crossed) {
+                for (const dc of [-1, 1]) {
+                    const nr = r;
+                    const nc = c + dc;
+                    if (nc >= 0 && nc < BOARD_COLS) {
+                        if (!board[nr][nc] || board[nr][nc].color !== color) {
+                            moves.push({ r: nr, c: nc, capture: !!board[nr][nc] });
+                        }
+                    }
+                }
+            }
+        }
+        return moves;
     }
 
-    function nextLevel() {
-        currentLevel++;
-        updateStats();
-        startLevel();
+    function findKing(color) {
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                if (board[r][c]?.type === 'k' && board[r][c].color === color) return { r, c };
+            }
+        }
+        return null;
     }
 
-    function finishGame() {
-        switchPhase('phase-feedback');
-        document.getElementById('fb-title').innerText = "特训完成！";
-        document.getElementById('fb-msg').innerText = `你的总分是：${score} / 5`;
-        
-        let icon = "👍";
-        if(score === 5) icon = "👑";
-        if(score <= 2) icon = "🌱";
-        document.getElementById('fb-icon').innerText = icon;
-
-        const btn = document.getElementById('next-btn');
-        btn.innerText = "重新开始";
-        btn.onclick = initGame;
+    function isInCheck(color) {
+        const king = findKing(color);
+        if (!king) return true;
+        const opponent = color === 'red' ? 'black' : 'red';
+        const kingMoves = getAttacks(opponent);
+        return kingMoves.some(m => m.r === king.r && m.c === king.c) || generalsFace();
     }
 
-    // 工具：切换界面
-    function switchPhase(phaseId) {
-        ['phase-observe', 'phase-quiz', 'phase-feedback'].forEach(id => {
-            document.getElementById(id).classList.add('hidden');
-        });
-        document.getElementById(phaseId).classList.remove('hidden');
+    function generalsFace() {
+        const redKing = findKing('red');
+        const blackKing = findKing('black');
+        if (!redKing || !blackKing) return false;
+        if (redKing.c !== blackKing.c) return false;
+        const col = redKing.c;
+        const start = Math.min(redKing.r, blackKing.r) + 1;
+        const end = Math.max(redKing.r, blackKing.r);
+        for (let r = start; r < end; r++) {
+            if (board[r][col]) return false;
+        }
+        return true;
     }
 
-    // 工具：数组乱序
-    function shuffle(arr) {
-        return arr.sort(() => Math.random() - 0.5);
+    function getAttacks(color) {
+        const attacks = [];
+        for (let r = 0; r < BOARD_ROWS; r++) {
+            for (let c = 0; c < BOARD_COLS; c++) {
+                const piece = board[r][c];
+                if (piece?.color === color) {
+                    const moves = getPieceMoves(r, c, piece);
+                    attacks.push(...moves);
+                }
+            }
+        }
+        return attacks;
     }
 
-    // 启动
-    initGame();
+    function isCheckmate(color) {
+        if (!isInCheck(color)) return false;
+        const moves = allLegalMoves(color);
+        return moves.length === 0;
+    }
 
+    document.getElementById('restart').addEventListener('click', initBoard);
+    initBoard();
 </script>
 </body>
 </html>
